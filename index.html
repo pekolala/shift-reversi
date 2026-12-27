@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>シフト・リバーシ | 盤面が動く新感覚オセロ</title>
+  <meta name="description" content="特定のマスに石を置いたときや一定ターンごとに盤面がスライド・回転・傾斜する新感覚オセロゲーム。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">↻</span>
+        <div>
+          <h1 class="brand-title">シフト・リバーシ</h1>
+          <p class="brand-sub">動く盤面で読み合う新感覚オセロ</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="サウンド切替" title="サウンド切替">🔊</button>
+        <button id="btn-rules" class="ghost-btn" type="button">ルール</button>
+        <button id="btn-undo" class="ghost-btn" type="button">戻す</button>
+        <button id="btn-reset" class="primary-btn" type="button">新規対局</button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-stage" aria-label="ゲーム盤面">
+        <div class="score-strip">
+          <div id="player-card-black" class="player-card active">
+            <span class="disc-badge black" aria-hidden="true"></span>
+            <div class="player-meta">
+              <span class="player-label">黒（先手）</span>
+              <span id="role-black" class="player-role">あなた</span>
+            </div>
+            <span id="score-black" class="player-score">2</span>
+          </div>
+
+          <div class="turn-center">
+            <span id="turn-indicator" class="turn-pill">黒の番</span>
+            <span id="turn-counter" class="turn-num">TURN 1</span>
+          </div>
+
+          <div id="player-card-white" class="player-card">
+            <span class="disc-badge white" aria-hidden="true"></span>
+            <div class="player-meta">
+              <span class="player-label">白（後手）</span>
+              <span id="role-white" class="player-role">CPU</span>
+            </div>
+            <span id="score-white" class="player-score">2</span>
+          </div>
+        </div>
+
+        <div id="upcoming-banner" class="upcoming-banner" hidden>
+          <span class="upcoming-label">次回予告</span>
+          <span id="upcoming-icon" class="upcoming-icon" aria-hidden="true">⇒</span>
+          <span id="upcoming-text" class="upcoming-text">重力ティルト</span>
+          <span id="upcoming-countdown" class="upcoming-countdown">あと 4 手</span>
+        </div>
+
+        <div class="board-frame">
+          <div id="board-wrapper" class="board-wrapper">
+            <div id="board" class="board" role="grid" aria-label="8×8 オセロ盤面"></div>
+            <div id="anim-layer" class="anim-layer" aria-hidden="true"></div>
+          </div>
+
+          <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+          <div id="gameover-overlay" class="gameover-overlay" hidden>
+            <div class="gameover-card">
+              <p class="gameover-kicker">GAME SET</p>
+              <h2 id="gameover-title" class="gameover-title">黒の勝利！</h2>
+              <div class="gameover-scores">
+                <div><span class="disc-badge black sm"></span> <strong id="final-black">0</strong></div>
+                <span class="score-sep">-</span>
+                <div><span class="disc-badge white sm"></span> <strong id="final-white">0</strong></div>
+              </div>
+              <button id="btn-play-again" class="primary-btn full" type="button">もう一度対局する</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="hover-hint" class="hover-hint">光っているマスをタップ／クリックして石を置けます。</p>
+      </section>
+
+      <aside class="side-panel" aria-label="設定と履歴">
+        <section class="panel-card">
+          <h2 class="panel-title">ゲームモード</h2>
+          <div id="mode-list" class="mode-list"></div>
+        </section>
+
+        <section class="panel-card">
+          <h2 class="panel-title">対戦・ルール設定</h2>
+          <div class="setting-row">
+            <label for="select-opponent">対戦相手</label>
+            <select id="select-opponent" class="select-input">
+              <option value="cpu-normal">CPU（標準・先読みあり）</option>
+              <option value="cpu-easy">CPU（やさしい）</option>
+              <option value="pvp">2人対戦（ローカル）</option>
+            </select>
+          </div>
+
+          <div class="setting-row toggle-row">
+            <label for="toggle-cascade">
+              移動後の連鎖反転
+              <span class="setting-note">シフト後に新しく挟まれた石を自動反転</span>
+            </label>
+            <input id="toggle-cascade" type="checkbox" class="toggle-input" checked />
+          </div>
+
+          <div class="setting-row toggle-row">
+            <label for="toggle-hints">
+              合法手・予告ハイライト
+              <span class="setting-note">置ける場所と動く範囲を表示</span>
+            </label>
+            <input id="toggle-hints" type="checkbox" class="toggle-input" checked />
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <h2 class="panel-title">ギミック凡例</h2>
+          <ul class="legend-list">
+            <li><span class="chip cyan">← → ↑ ↓</span> 行・列が1マスループスライド</li>
+            <li><span class="chip amber">↻ ↺</span> 中央4×4 または全体が90°回転</li>
+            <li><span class="chip emerald">◎</span> 外周リング（角含む）が1マス回転</li>
+            <li><span class="chip rose">⇑ ⇓ ⇐ ⇒</span> 重力で全石が端へスライド</li>
+          </ul>
+        </section>
+
+        <section class="panel-card history-card">
+          <h2 class="panel-title">シフト・対局ログ</h2>
+          <ul id="history-log" class="history-log">
+            <li class="log-empty">対局を開始しました。黒の手番です。</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title">シフト・リバーシの遊び方</h2>
+        <button id="btn-close-rules" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>基本は通常の8×8オセロと同じです。相手の石を挟んで裏返し、最終的に石が多い方が勝ちます。</p>
+        <h3>盤面が動く 3 つのタイミング</h3>
+        <ol>
+          <li><strong>トリガーマス：</strong> 矢印や回転マークのあるマスに石を置くと、裏返し完了後にその行・列や中央4×4エリアが動きます。</li>
+          <li><strong>予兆シフト（タイマー）：</strong> ハイブリッド／重力ティルト／カオス予兆モードでは、画面上部の「次回予告」のカウントが0になると全体イベントが発動します。</li>
+          <li><strong>大技コンボ（重力モード）：</strong> 一度に3枚以上裏返すと、その場で重力ティルトが発動します。</li>
+        </ol>
+        <h3>連鎖反転（オートフリップ）</h3>
+        <p>盤面が動いた直後に「自分の石で相手の石を新たに挟んだ状態」が生まれると、自動で追加反転します。あえてギミックを踏んで大逆転を狙いましょう！</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rules-ok" class="primary-btn" type="button">OK、遊んでみる</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

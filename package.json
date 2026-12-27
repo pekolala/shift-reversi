@@ -1,0 +1,10 @@
+{
+  "name": "shift-reversi",
+  "version": "1.0.0",
+  "description": "盤面が動く新感覚オセロゲーム（シフト・リバーシ）",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/game.test.mjs",
+    "build:artifact": "node scripts/build-standalone.mjs"
+  }
+}
